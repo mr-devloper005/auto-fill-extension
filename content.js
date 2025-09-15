@@ -138,8 +138,6 @@
 // //   }
 // // });
 
-
-
 // chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 //   if (msg.action === "applyRow") {
 //     console.log("Trying to autofill Pinterest form:", msg.data);
@@ -172,7 +170,6 @@
 //   }
 // });
 
-
 // ===== Helpers =====
 
 // For React-controlled inputs
@@ -188,31 +185,9 @@ function setReactInputValue(el, value) {
   return true;
 }
 
-// // For Draft.js description editor
-// function setDraftEditorText(text) {
-//   if (!text) return false;
-//   const content = document.querySelector('.public-DraftEditor-content[contenteditable="true"]');
-//   if (!content) return false;
-
-//   content.focus();
-//   const sel = window.getSelection();
-//   sel.removeAllRanges();
-//   const range = document.createRange();
-//   range.selectNodeContents(content);
-//   sel.addRange(range);
-
-//   document.execCommand("selectAll", false, null);
-//   document.execCommand("insertText", false, text);
-
-//   content.dispatchEvent(new Event("input", { bubbles: true }));
-//   content.dispatchEvent(new Event("blur", { bubbles: true }));
-//   return true;
-// }
-
-
 function setDraftEditorText(text) {
   if (!text) return false;
-  const content = document.querySelector('.public-DraftEditor-content');
+  const content = document.querySelector(".public-DraftEditor-content");
   if (!content) {
     console.warn("❌ Draft.js editor not found");
     return false;
@@ -228,14 +203,17 @@ function setDraftEditorText(text) {
   content.dispatchEvent(new Event("blur", { bubbles: true }));
 
   // 🔄 Force UI redraw
-  content.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
-  content.dispatchEvent(new KeyboardEvent("keyup", { key: "a", bubbles: true }));
+  content.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "a", bubbles: true })
+  );
+  content.dispatchEvent(
+    new KeyboardEvent("keyup", { key: "a", bubbles: true })
+  );
   content.dispatchEvent(new Event("input", { bubbles: true }));
 
   console.log("✅ Draft.js description set + UI refresh forced");
   return true;
 }
-
 
 // Retry utility
 function tryUntilSuccess(fn, maxAttempts = 20, delay = 500) {
@@ -260,7 +238,9 @@ function fillPinterest(data) {
   tryUntilSuccess(() => {
     const titleEl =
       document.querySelector("#storyboard-selector-title") ||
-      document.querySelector('[data-test-id="storyboard-title-field-container"] input') ||
+      document.querySelector(
+        '[data-test-id="storyboard-title-field-container"] input'
+      ) ||
       document.querySelector('input[placeholder*="Add a title"]');
     if (titleEl) {
       setReactInputValue(titleEl, data.title || "");
@@ -324,12 +304,323 @@ function fillPinterest(data) {
   }, 5);
 }
 
+// ===== Website-specific fill functions =====
+
+function fillPixabay(data) {
+  console.log("RowFiller: fillPixabay()", data);
+
+  // Pixabay upload form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ Pixabay title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ Pixabay description set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const tagsEl = document.querySelector(
+      'input[name="tags"], input[placeholder*="tag"], input[placeholder*="Tag"]'
+    );
+    if (tagsEl) {
+      setReactInputValue(tagsEl, data.tags || "");
+      console.log("✅ Pixabay tags set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fillCanva(data) {
+  console.log("RowFiller: fillCanva()", data);
+
+  // Canva design creation form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[placeholder*="title"], input[placeholder*="Title"], input[name="title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ Canva title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[placeholder*="description"], textarea[placeholder*="Description"], textarea[name="description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ Canva description set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fillImgBB(data) {
+  console.log("RowFiller: fillImgBB()", data);
+
+  // ImgBB upload form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ ImgBB title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ ImgBB description set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fillImgur(data) {
+  console.log("RowFiller: fillImgur()", data);
+
+  // Imgur upload form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ Imgur title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ Imgur description set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fillDiigo(data) {
+  console.log("RowFiller: fillDiigo()", data);
+
+  // Diigo bookmark form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ Diigo title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ Diigo description set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const tagsEl = document.querySelector(
+      'input[name="tags"], input[placeholder*="tag"], input[placeholder*="Tag"]'
+    );
+    if (tagsEl) {
+      setReactInputValue(tagsEl, data.tags || "");
+      console.log("✅ Diigo tags set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fill500px(data) {
+  console.log("RowFiller: fill500px()", data);
+
+  // 500px upload form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ 500px title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ 500px description set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const tagsEl = document.querySelector(
+      'input[name="tags"], input[placeholder*="tag"], input[placeholder*="Tag"]'
+    );
+    if (tagsEl) {
+      setReactInputValue(tagsEl, data.tags || "");
+      console.log("✅ 500px tags set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fillTumblr(data) {
+  console.log("RowFiller: fillTumblr()", data);
+
+  // Tumblr post form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ Tumblr title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"], .editor-content'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ Tumblr description set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const tagsEl = document.querySelector(
+      'input[name="tags"], input[placeholder*="tag"], input[placeholder*="Tag"]'
+    );
+    if (tagsEl) {
+      setReactInputValue(tagsEl, data.tags || "");
+      console.log("✅ Tumblr tags set");
+      return true;
+    }
+    return false;
+  });
+}
+
+function fillGifyu(data) {
+  console.log("RowFiller: fillGifyu()", data);
+
+  // Gifyu upload form selectors
+  tryUntilSuccess(() => {
+    const titleEl = document.querySelector(
+      'input[name="title"], input[placeholder*="title"], input[placeholder*="Title"]'
+    );
+    if (titleEl) {
+      setReactInputValue(titleEl, data.title || "");
+      console.log("✅ Gifyu title set");
+      return true;
+    }
+    return false;
+  });
+
+  tryUntilSuccess(() => {
+    const descEl = document.querySelector(
+      'textarea[name="description"], textarea[placeholder*="description"], textarea[placeholder*="Description"]'
+    );
+    if (descEl) {
+      setReactInputValue(descEl, data.description || "");
+      console.log("✅ Gifyu description set");
+      return true;
+    }
+    return false;
+  });
+}
+
 // ===== Listener =====
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.action === "applyRow" && msg.data) {
-    if (window.location.hostname.includes("pinterest.com")) {
+    const hostname = window.location.hostname;
+    console.log("RowFiller: Applying data to", hostname);
+
+    if (hostname.includes("pinterest.com")) {
       fillPinterest(msg.data);
       sendResponse({ status: "Pinterest autofill attempted ✅" });
+    } else if (hostname.includes("pixabay.com")) {
+      fillPixabay(msg.data);
+      sendResponse({ status: "Pixabay autofill attempted ✅" });
+    } else if (hostname.includes("canva.com")) {
+      fillCanva(msg.data);
+      sendResponse({ status: "Canva autofill attempted ✅" });
+    } else if (hostname.includes("imgbb.com")) {
+      fillImgBB(msg.data);
+      sendResponse({ status: "ImgBB autofill attempted ✅" });
+    } else if (hostname.includes("imgur.com")) {
+      fillImgur(msg.data);
+      sendResponse({ status: "Imgur autofill attempted ✅" });
+    } else if (hostname.includes("diigo.com")) {
+      fillDiigo(msg.data);
+      sendResponse({ status: "Diigo autofill attempted ✅" });
+    } else if (hostname.includes("500px.com")) {
+      fill500px(msg.data);
+      sendResponse({ status: "500px autofill attempted ✅" });
+    } else if (hostname.includes("tumblr.com")) {
+      fillTumblr(msg.data);
+      sendResponse({ status: "Tumblr autofill attempted ✅" });
+    } else if (hostname.includes("gifyu.com")) {
+      fillGifyu(msg.data);
+      sendResponse({ status: "Gifyu autofill attempted ✅" });
+    } else {
+      sendResponse({ status: "Website not supported yet" });
     }
   }
 });

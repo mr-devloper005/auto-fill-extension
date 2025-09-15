@@ -1,3 +1,3 @@
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('RowFiller installed');
+  console.log("RowFiller installed");
 });
