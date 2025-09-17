@@ -1,9 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "RowFiller - Post Template Autofill",
+  "name": "RowFiller",
   "version": "1.0",
-  "description": "Upload Excel or paste data to create rows; click a row to autofill post forms (image upload manual).",
-  "permissions": ["storage", "scripting", "activeTab", "tabs"],
+  "permissions": ["storage", "scripting", "activeTab", "tabs", "sidePanel"],
   "host_permissions": [
     "*://*.pinterest.com/*",
     "*://pixabay.com/*",
@@ -13,10 +12,18 @@
     "*://*.diigo.com/*",
     "*://*.500px.com/*",
     "*://*.tumblr.com/*",
-    "*://*.gifyu.com/*"
+    "*://*.gifyu.com/*",
+    "*://*.penzu.com/*"
   ],
-  "action": { "default_popup": "popup.html" },
-  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Open RowFiller SidePanel"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "popup.html"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -28,7 +35,8 @@
         "*://*.diigo.com/*",
         "*://*.500px.com/*",
         "*://*.tumblr.com/*",
-        "*://*.gifyu.com/*"
+        "*://*.gifyu.com/*",
+        "*://*.penzu.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

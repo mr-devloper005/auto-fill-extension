@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>RowFiller Pro</title>
-  <style>
+  <!-- <style>
     * {
       box-sizing: border-box;
     }
@@ -33,6 +33,8 @@
       text-align: center;
       background: linear-gradient(135deg, #a78bfa 0%, #c084fc 50%, #e879f9 100%);
       -webkit-background-clip: text;
+      background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
       text-shadow: 0 2px 4px rgba(0,0,0,0.3);
@@ -299,7 +301,211 @@
     .website-status.unsupported .status-icon {
       color: #ef4444;
     }
-  </style>
+  </style> -->
+
+  <style>
+  * {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(135deg, #2d3748 0%, #4a5568 50%, #2d3748 100%);
+  color: #e2e8f0;
+  margin: 0;
+  padding: 0;
+  width: 100%;         /* 🔹 full responsive */
+  height: 100%;        /* 🔹 full responsive */
+  overflow-y: auto;    /* 🔹 allow scroll */
+}
+
+/* Hide scrollbar for full extension window */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;   /* ✅ scrollbar hat gaya */
+  font-family: 'Inter', sans-serif;
+  background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+  color: #fff;
+  box-sizing: border-box;
+}
+
+/* Agar andar koi container scroll karna ho to sirf usme allow karo */
+#rowsContainer {
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+}
+
+#rowsContainer::-webkit-scrollbar {
+  display: none; /* Chrome, Edge, Safari */
+}
+
+
+.container { 
+  padding: 16px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h3 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  background: linear-gradient(135deg, #a78bfa 0%, #c084fc 50%, #e879f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.section {
+  margin: 12px 0;
+  background: rgba(45, 55, 72, 0.85);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+}
+
+label {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+  display: block;
+  color: #cbd5e0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+input[type=file] {
+  width: 100%;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+  border-radius: 10px;
+  border: 2px solid rgba(167, 139, 250, 0.3);
+  font-size: 13px;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+/* Container for parsed rows */
+#rowsContainer {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(30, 30, 46, 0.95), rgba(50, 50, 70, 0.85));
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  scrollbar-width: none;   /* Firefox ke liye */
+}
+
+/* Chrome, Edge, Safari me scrollbar hide */
+#rowsContainer::-webkit-scrollbar {
+  display: none;
+}
+
+/* Each row like a premium card */
+.row-item {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(55, 65, 81, 0.85), rgba(31, 41, 55, 0.9));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+/* Hover effect – lift card */
+.row-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(145deg, rgba(74, 85, 104, 0.9), rgba(55, 65, 81, 0.95));
+}
+
+/* Title */
+.row-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.3px;
+}
+
+/* Description */
+.row-description {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e5e7eb;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(167, 139, 250, 0.15);
+  border-left: 4px solid #a78bfa;
+}
+
+/* Link */
+.row-link {
+  font-size: 13px;
+  color: #31cfff;
+  text-decoration: none;
+  font-style: italic;
+}
+
+/* Tags */
+.row-tags {
+  font-size: 13px;
+  font-weight: 600;
+  color: #00fa9a;
+  background: rgba(244, 114, 182, 0.18);
+  padding: 5px 12px;
+  border-radius: 8px;
+  display: inline-block;
+  align-self: flex-start;
+}
+
+
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.actions button {
+  flex: 1;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #a78bfa, #e879f9);
+  color: #2d3748;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status {
+  font-size: 12px;
+  margin-top: 10px;
+  text-align: center;
+  color: #e2e8f0;
+}
+
+.footer {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.8);
+  margin-top: 12px;
+  text-align: center;
+  padding: 6px;
+  background: rgba(45, 55, 72, 0.6);
+  border-radius: 6px;
+}
+</style>
 </head>
 <body>
   <div class="container">

@@ -98,39 +98,719 @@
 // popup.js (updated)
 // Requires xlsx.full.min.js in extension folder for .xlsx support.
 
-window.__ROW_FILLER_ROWS = []; // expose for debugging
 
-// Debug function to test from console
-window.debugRowFiller = async function () {
-  console.log("RowFiller Debug Info:");
-  console.log("- DOM Elements:", {
-    fileInput: !!fileInput,
-    rowsContainer: !!rowsContainer,
-    statusDiv: !!statusDiv,
-    clearBtn: !!clearBtn,
-    refreshDataBtn: !!refreshDataBtn,
-    websiteStatusDiv: !!websiteStatusDiv,
-  });
-  console.log("- Current Data:", window.__ROW_FILLER_ROWS);
-  console.log("- Storage Data:", await loadFromStorage());
-  return {
-    domElements: {
-      fileInput: !!fileInput,
-      rowsContainer: !!rowsContainer,
-      statusDiv: !!statusDiv,
-      clearBtn: !!clearBtn,
-      refreshDataBtn: !!refreshDataBtn,
-      websiteStatusDiv: !!websiteStatusDiv,
-    },
-    currentData: window.__ROW_FILLER_ROWS,
-    storageData: await loadFromStorage(),
-  };
-};
+// 
+
+
+// window.__ROW_FILLER_ROWS = []; // expose for debugging
+
+// // Debug function to test from console
+// window.debugRowFiller = async function () {
+//   console.log("RowFiller Debug Info:");
+//   console.log("- DOM Elements:", {
+//     fileInput: !!fileInput,
+//     rowsContainer: !!rowsContainer,
+//     statusDiv: !!statusDiv,
+//     clearBtn: !!clearBtn,
+//     refreshDataBtn: !!refreshDataBtn,
+//     websiteStatusDiv: !!websiteStatusDiv,
+//   });
+//   console.log("- Current Data:", window.__ROW_FILLER_ROWS);
+//   console.log("- Storage Data:", await loadFromStorage());
+//   return {
+//     domElements: {
+//       fileInput: !!fileInput,
+//       rowsContainer: !!rowsContainer,
+//       statusDiv: !!statusDiv,
+//       clearBtn: !!clearBtn,
+//       refreshDataBtn: !!refreshDataBtn,
+//       websiteStatusDiv: !!websiteStatusDiv,
+//     },
+//     currentData: window.__ROW_FILLER_ROWS,
+//     storageData: await loadFromStorage(),
+//   };
+// };
+
+// // DOM elements will be initialized after DOM is ready
+// let fileInput,
+//   pasteArea,
+//   parsePasteBtn,
+//   rowsContainer,
+//   statusDiv,
+//   clearBtn,
+//   refreshDataBtn,
+//   websiteStatusDiv;
+
+// // Local storage key for persisting data
+// const STORAGE_KEY = "rowfiller_parsed_data";
+
+// function setStatus(msg, short = false) {
+//   if (statusDiv) {
+//     statusDiv.textContent = msg || "";
+//     if (!short) setTimeout(() => (statusDiv.textContent = ""), 4000);
+//   } else {
+//     console.log("RowFiller: Status (statusDiv not ready):", msg);
+//   }
+// }
+
+// // Function to check website support
+// function checkWebsiteSupport() {
+//   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+//     if (!tabs || !tabs[0]) {
+//       updateWebsiteStatus("error", "❌", "No active tab found");
+//       return;
+//     }
+
+//     const hostname = new URL(tabs[0].url).hostname;
+//     const supportedSites = [
+//       "pinterest.com",
+//       "pixabay.com",
+//       "canva.com",
+//       "imgbb.com",
+//       "imgur.com",
+//       "diigo.com",
+//       "500px.com",
+//       "tumblr.com",
+//       "gifyu.com",
+//     ];
+
+//     const isSupported = supportedSites.some((site) => hostname.includes(site));
+
+//     if (isSupported) {
+//       updateWebsiteStatus("supported", "✅", `Website supported: ${hostname}`);
+//     } else {
+//       updateWebsiteStatus(
+//         "unsupported",
+//         "❌",
+//         `Website not supported: ${hostname}`
+//       );
+//     }
+//   });
+// }
+
+// // Function to update website status display
+// function updateWebsiteStatus(type, icon, text) {
+//   if (!websiteStatusDiv) return;
+
+//   const statusIndicator = websiteStatusDiv.querySelector(".status-indicator");
+//   if (statusIndicator) {
+//     const statusIcon = statusIndicator.querySelector(".status-icon");
+//     const statusText = statusIndicator.querySelector(".status-text");
+
+//     if (statusIcon) statusIcon.textContent = icon;
+//     if (statusText) statusText.textContent = text;
+
+//     // Update CSS classes
+//     websiteStatusDiv.className = `website-status ${type}`;
+//   }
+// }
+
+// // ---------- Local Storage Functions ----------
+// function saveToStorage(data) {
+//   return new Promise((resolve, reject) => {
+//     try {
+//       console.log(
+//         "RowFiller: Attempting to save",
+//         data.length,
+//         "rows to storage"
+//       );
+
+//       // Try chrome.storage.local first
+//       chrome.storage.local.set({ [STORAGE_KEY]: data }, () => {
+//         if (chrome.runtime.lastError) {
+//           console.error(
+//             "RowFiller: Chrome storage save error:",
+//             chrome.runtime.lastError
+//           );
+//           // Fallback to localStorage
+//           try {
+//             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+//             console.log(
+//               "RowFiller: ✅ Data saved to localStorage fallback",
+//               data.length,
+//               "rows"
+//             );
+//             setStatus(`Data saved to localStorage (${data.length} rows)`, true);
+//             resolve(true);
+//           } catch (localError) {
+//             console.error(
+//               "RowFiller: localStorage fallback also failed:",
+//               localError
+//             );
+//             reject(localError);
+//           }
+//         } else {
+//           console.log(
+//             "RowFiller: ✅ Data saved to chrome.storage.local successfully",
+//             data.length,
+//             "rows"
+//           );
+//           setStatus(`Data saved to storage (${data.length} rows)`, true);
+//           resolve(true);
+//         }
+//       });
+//     } catch (error) {
+//       console.error("RowFiller: Error saving to storage:", error);
+//       reject(error);
+//     }
+//   });
+// }
+
+// function loadFromStorage() {
+//   return new Promise((resolve) => {
+//     try {
+//       console.log("RowFiller: Attempting to load data from storage");
+//       chrome.storage.local.get([STORAGE_KEY], (result) => {
+//         if (chrome.runtime.lastError) {
+//           console.error(
+//             "RowFiller: Chrome storage load error:",
+//             chrome.runtime.lastError
+//           );
+//           // Fallback to localStorage
+//           try {
+//             const localData = localStorage.getItem(STORAGE_KEY);
+//             if (localData) {
+//               const data = JSON.parse(localData);
+//               console.log(
+//                 "RowFiller: ✅ Data loaded from localStorage fallback",
+//                 data.length,
+//                 "rows"
+//               );
+//               resolve(data);
+//             } else {
+//               console.log("RowFiller: No data found in localStorage fallback");
+//               resolve([]);
+//             }
+//           } catch (localError) {
+//             console.error(
+//               "RowFiller: localStorage fallback also failed:",
+//               localError
+//             );
+//             resolve([]);
+//           }
+//         } else {
+//           const data = result[STORAGE_KEY] || [];
+//           console.log(
+//             "RowFiller: ✅ Data loaded from chrome.storage.local",
+//             data.length,
+//             "rows"
+//           );
+//           resolve(data);
+//         }
+//       });
+//     } catch (error) {
+//       console.error("RowFiller: Error loading from storage:", error);
+//       resolve([]);
+//     }
+//   });
+// }
+
+// function clearStorage() {
+//   return new Promise((resolve) => {
+//     try {
+//       chrome.storage.local.remove([STORAGE_KEY], () => {
+//         if (chrome.runtime.lastError) {
+//           console.error(
+//             "RowFiller: Chrome storage clear error:",
+//             chrome.runtime.lastError
+//           );
+//           // Fallback to localStorage
+//           try {
+//             localStorage.removeItem(STORAGE_KEY);
+//             console.log(
+//               "RowFiller: ✅ localStorage fallback cleared successfully"
+//             );
+//             resolve(true);
+//           } catch (localError) {
+//             console.error(
+//               "RowFiller: localStorage fallback clear also failed:",
+//               localError
+//             );
+//             resolve(false);
+//           }
+//         } else {
+//           console.log("RowFiller: ✅ Chrome storage cleared successfully");
+//           // Also clear localStorage fallback
+//           try {
+//             localStorage.removeItem(STORAGE_KEY);
+//           } catch (e) {}
+//           resolve(true);
+//         }
+//       });
+//     } catch (error) {
+//       console.error("RowFiller: Error clearing storage:", error);
+//       resolve(false);
+//     }
+//   });
+// }
+
+
+// function addDragDropToRow(div, rowIndex) {
+//   div.addEventListener("dragover", (e) => {
+//     e.preventDefault();
+//     div.style.borderColor = "#e879f9"; // highlight on dragover
+//   });
+
+//   div.addEventListener("dragleave", (e) => {
+//     e.preventDefault();
+//     div.style.borderColor = ""; // remove highlight
+//   });
+
+//   div.addEventListener("drop", (e) => {
+//     e.preventDefault();
+//     div.style.borderColor = "";
+
+//     const files = e.dataTransfer.files;
+//     if (!files || files.length === 0) {
+//       setStatus("❌ No files dropped");
+//       return;
+//     }
+
+//     const file = files[0];
+//     if (!file.type.startsWith("image/")) {
+//       setStatus("❌ Please drop an image file");
+//       return;
+//     }
+
+//     const reader = new FileReader();
+//     reader.onload = function (event) {
+//       const base64Image = event.target.result; // base64 string
+
+//       // Save image data to the row
+//       window.__ROW_FILLER_ROWS[rowIndex].imageData = base64Image;
+
+//       // Update storage
+//       saveToStorage(window.__ROW_FILLER_ROWS)
+//         .then(() => {
+//           setStatus(`✅ Image saved to row ${rowIndex + 1}`);
+//           renderRows(window.__ROW_FILLER_ROWS); // re-render to show image preview
+//         })
+//         .catch((err) => {
+//           console.error("Error saving image data:", err);
+//           setStatus("❌ Error saving image data");
+//         });
+//     };
+//     reader.readAsDataURL(file);
+//   });
+// }
+
+// // ---------- File handling ----------
+// // Event listener will be added in DOMContentLoaded
+// async function handleFile(e) {
+//   const f = e.target.files && e.target.files[0];
+//   if (!f) {
+//     setStatus("No file selected");
+//     return;
+//   }
+//   try {
+//     const ab = await f.arrayBuffer();
+//     const workbook = XLSX.read(new Uint8Array(ab), { type: "array" });
+//     const sheet = workbook.Sheets[workbook.SheetNames[0]];
+//     const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" }); // array of arrays
+//     processTableRows(rows);
+//   } catch (err) {
+//     console.error("Error reading file:", err);
+//     setStatus("Error reading file (check console).");
+//   }
+// }
+
+// // ---------- Paste handling ----------
+// // Event listener will be added in DOMContentLoaded if pasteArea exists
+
+// function parseTextData(text) {
+//   const lines = text
+//     .split(/\r?\n/)
+//     .map((l) => l.trim())
+//     .filter((l) => l !== "");
+//   const rows = lines.map((line) => {
+//     // priority: ||| then tab then comma
+//     let cols;
+//     if (line.includes("|||")) cols = line.split("|||");
+//     else if (line.includes("\t")) cols = line.split("\t");
+//     else cols = line.split(",");
+//     return cols.map((c) => c.trim());
+//   });
+//   return rows;
+// }
+
+// // ---------- Core: detect header, build objects ----------
+// function processTableRows(rows) {
+//   if (!rows || !rows.length) {
+//     setStatus("No rows found");
+//     return;
+//   }
+
+//   // find header row index (first row containing one of known header keywords)
+//   let headerIdx = -1;
+//   const headerCandidates = [
+//     "title",
+//     "description",
+//     "desc",
+//     "keyword",
+//     "target page",
+//     "target",
+//     "link",
+//     "url",
+//     "id",
+//   ];
+//   for (let i = 0; i < Math.min(rows.length, 7); i++) {
+//     const rowLower = rows[i].map((c) => ("" + c).toLowerCase()).join("|");
+//     if (headerCandidates.some((h) => rowLower.includes(h))) {
+//       headerIdx = i;
+//       break;
+//     }
+//   }
+
+//   let dataRows = rows;
+//   let header = null;
+//   if (headerIdx >= 0) {
+//     header = rows[headerIdx].map((h) =>
+//       ("" + h).toString().trim().toLowerCase()
+//     );
+//     dataRows = rows.slice(headerIdx + 1);
+//     console.log("RowFiller: detected header at row", headerIdx, header);
+//     setStatus("Header detected. Mapping columns...", true);
+//   } else {
+//     // no header: try first row as sample? we'll treat all rows as data and fallback mapping later
+//     console.log("RowFiller: no header row detected. Using default ordering.");
+//     setStatus("No header detected. Using default column order.", true);
+//   }
+
+//   // build parsedRows as objects {title, description, link, tags}
+//   const parsed = dataRows
+//     .filter((r) => r && r.some((cell) => ("" + cell).trim() !== "")) // skip empty lines
+//     .map((r) => {
+//       // ensure r is array
+//       const row = r;
+//       // find indices if header exists
+//       let idxTitle = -1,
+//         idxDesc = -1,
+//         idxLink = -1,
+//         idxTags = -1;
+//       if (header) {
+//         header.forEach((h, i) => {
+//           if (/^id$|(^| )id($| )/.test(h)) {
+//             /*ignore*/
+//           }
+//           if (h.includes("title")) idxTitle = idxTitle >= 0 ? idxTitle : i;
+//           else if (h.includes("desc")) idxDesc = idxDesc >= 0 ? idxDesc : i;
+//           else if (h.includes("description"))
+//             idxDesc = idxDesc >= 0 ? idxDesc : i;
+//           else if (
+//             h.includes("target") ||
+//             h.includes("link") ||
+//             h.includes("url") ||
+//             h.includes("target page")
+//           )
+//             idxLink = idxLink >= 0 ? idxLink : i;
+//           else if (
+//             h.includes("keyword") ||
+//             h.includes("tag") ||
+//             h.includes("keywords")
+//           )
+//             idxTags = idxTags >= 0 ? idxTags : i;
+//         });
+//       }
+
+//       // fallback rules if index not found:
+//       const title =
+//         (idxTitle >= 0 ? row[idxTitle] : row[3] || row[1] || row[0] || "") ||
+//         "";
+//       const description =
+//         (idxDesc >= 0 ? row[idxDesc] : row[4] || row[2] || "") || "";
+//       const link = (idxLink >= 0 ? row[idxLink] : row[2] || "") || "";
+//       const tags = (idxTags >= 0 ? row[idxTags] : row[1] || "") || "";
+
+//       return {
+//         title: ("" + title).trim(),
+//         description: ("" + description).trim(),
+//         link: ("" + link).trim(),
+//         tags: ("" + tags).trim(),
+//       };
+//     });
+
+//   window.__ROW_FILLER_ROWS = parsed;
+
+//   // Save to local storage and handle result
+//   saveToStorage(parsed)
+//     .then(() => {
+//       console.log("RowFiller: Storage save completed successfully");
+//     })
+//     .catch((error) => {
+//       console.error("RowFiller: Storage save failed:", error);
+//       setStatus("Error saving to storage - data may not persist", true);
+//     });
+
+//   renderRows(parsed);
+//   setStatus(`Parsed ${parsed.length} rows`, true);
+//   console.log("RowFiller parsed rows:", parsed);
+// }
+
+// // ---------- render ----------
+// function renderRows(rows) {
+//   console.log("RowFiller: renderRows called with:", rows);
+//   console.log("RowFiller: rowsContainer element:", rowsContainer);
+
+//   if (!rowsContainer) {
+//     console.error("RowFiller: rowsContainer not ready!");
+//     return;
+//   }
+
+//   rowsContainer.innerHTML = "";
+//   if (!rows || !rows.length) {
+//     console.log("RowFiller: No rows to render, showing empty message");
+//     rowsContainer.innerHTML = `
+//       <div style="text-align: center; padding: 40px 20px; color: #cbd5e0;">
+//         <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
+//         <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #e2e8f0;">No data loaded</div>
+//         <div style="font-size: 13px; color: #a0aec0;">Upload a file to get started</div>
+//       </div>
+//     `;
+//     return;
+//   }
+
+//     rows.forEach((r, i) => {
+//     const div = document.createElement("div");
+//     div.className = "row-item";
+//     div.dataset.i = i;
+//     // Image preview HTML
+//     const imgHtml = r.imageData
+//       ? `<img src="${r.imageData}" alt="Image" style="max-width: 100px; max-height: 60px; border-radius: 8px; margin-bottom: 8px; display: block;">`
+//       : "";
+//     div.innerHTML = `
+//       ${imgHtml}
+//       <div class="row-title">${i + 1}. ${escapeHtml(r.title || "Untitled")}</div>
+//       ${r.description ? `<div class="row-description">${escapeHtml(r.description)}</div>` : ""}
+//       ${r.link ? `<div class="row-link">🔗 ${escapeHtml(r.link)}</div>` : ""}
+//       ${r.tags ? `<div class="row-tags">🏷️ ${escapeHtml(r.tags)}</div>` : ""}
+//     `;
+//     // Add drag & drop listeners for image
+//     addDragDropToRow(div, i);
+//     // ... existing click listener for autofill ...
+//   });
+
+//   console.log("RowFiller: Rendering", rows.length, "rows");
+//   rows.forEach((r, i) => {
+//     console.log("RowFiller: Rendering row", i, ":", r);
+//     const div = document.createElement("div");
+//     div.className = "row-item";
+//     div.dataset.i = i;
+
+//     // Create highlighted content with proper styling
+//     const title = escapeHtml(r.title || "Untitled");
+//     const description = escapeHtml(r.description || "");
+//     const link = escapeHtml(r.link || "");
+//     const tags = escapeHtml(r.tags || "");
+
+//     div.innerHTML = `
+//       <div class="row-title">${i + 1}. ${title}</div>
+//       ${description ? `<div class="row-description">${description}</div>` : ""}
+//       ${link ? `<div class="row-link">🔗 ${link}</div>` : ""}
+//       ${tags ? `<div class="row-tags">🏷️ ${tags}</div>` : ""}
+//     `;
+
+//     div.addEventListener("click", () => {
+//       // Remove previous selection
+//       document.querySelectorAll(".row-item").forEach((item) => {
+//         item.classList.remove("selected");
+//       });
+
+//       // Add selection to clicked item
+//       div.classList.add("selected");
+
+//       // Apply the row
+//       applyRow(i);
+//     });
+
+//     rowsContainer.appendChild(div);
+//   });
+//   console.log("RowFiller: Finished rendering rows");
+// }
+
+// function escapeHtml(s) {
+//   return ("" + s).replace(
+//     /[&<>"]/g,
+//     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])
+//   );
+// }
+
+// // ---------- apply row (send object to current tab) ----------
+// function applyRow(idx) {
+//   const rows = window.__ROW_FILLER_ROWS || [];
+//   const r = rows[idx];
+//   if (!r) {
+//     setStatus("❌ Invalid row selected");
+//     return;
+//   }
+//   console.log("RowFiller applying row:", idx + 1, r);
+
+//   // Show loading status
+//   setStatus("🚀 Applying data to page...", true);
+
+//   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+//     if (!tabs || !tabs[0]) {
+//       setStatus("❌ No active tab found");
+//       return;
+//     }
+//     chrome.tabs.sendMessage(
+//       tabs[0].id,
+//       { action: "applyRow", data: r },
+//       (resp) => {
+//         console.log("RowFiller: content script response:", resp);
+//         if (resp && resp.status) {
+//           if (resp.status.includes("not supported")) {
+//             setStatus(
+//               "❌ Website not supported - Please use a supported website",
+//               true
+//             );
+//             // Update website status to show unsupported
+//             updateWebsiteStatus("unsupported", "❌", "Website not supported");
+//           } else {
+//             setStatus(`✅ ${resp.status}`, true);
+//             // Show success animation
+//             setTimeout(() => {
+//               setStatus(
+//                 `🎉 Row ${idx + 1} applied: "${r.title || "Untitled"}"`,
+//                 true
+//               );
+//             }, 500);
+//           }
+//         } else {
+//           setStatus("✅ Data applied successfully!", true);
+//           // Show success animation
+//           setTimeout(() => {
+//             setStatus(
+//               `🎉 Row ${idx + 1} applied: "${r.title || "Untitled"}"`,
+//               true
+//             );
+//           }, 500);
+//         }
+//       }
+//     );
+//   });
+// }
+
+// // ---------- Event listeners will be added in DOMContentLoaded ----------
+
+// // ---------- Initialize: Load data from storage on popup open ----------
+// document.addEventListener("DOMContentLoaded", async () => {
+//   try {
+//     console.log("RowFiller: DOM Content Loaded - Initializing...");
+
+//     // Initialize DOM elements
+//     fileInput = document.getElementById("fileInput");
+//     pasteArea = document.getElementById("pasteArea");
+//     parsePasteBtn = document.getElementById("parsePaste");
+//     rowsContainer = document.getElementById("rowsContainer");
+//     statusDiv = document.getElementById("status");
+//     clearBtn = document.getElementById("clearAll");
+//     refreshDataBtn = document.getElementById("refreshData");
+//     websiteStatusDiv = document.getElementById("websiteStatus");
+
+//     console.log("RowFiller: DOM elements initialized:");
+//     console.log("- fileInput:", fileInput);
+//     console.log("- rowsContainer:", rowsContainer);
+//     console.log("- statusDiv:", statusDiv);
+//     console.log("- clearBtn:", clearBtn);
+//     console.log("- refreshDataBtn:", refreshDataBtn);
+//     console.log("- websiteStatusDiv:", websiteStatusDiv);
+
+//     // Set up event listeners
+//     if (fileInput) {
+//       fileInput.addEventListener("change", handleFile, false);
+//       console.log("RowFiller: File input event listener added");
+//     }
+
+//     if (clearBtn) {
+//       clearBtn.addEventListener("click", async () => {
+//         console.log("RowFiller: Clear button clicked");
+//         window.__ROW_FILLER_ROWS = [];
+//         const cleared = await clearStorage();
+//         if (cleared) {
+//           setStatus("✅ All data cleared from memory and storage");
+//           console.log("RowFiller: Data cleared successfully");
+//         } else {
+//           setStatus("⚠️ Data cleared from memory, but storage clear failed");
+//           console.log("RowFiller: Storage clear failed");
+//         }
+//         if (rowsContainer) {
+//           rowsContainer.innerHTML = "No rows parsed yet.";
+//         }
+//         console.log("RowFiller: UI cleared");
+//       });
+//       console.log("RowFiller: Clear button event listener added");
+//     }
+
+//     if (refreshDataBtn) {
+//       refreshDataBtn.addEventListener("click", async () => {
+//         setStatus("Refreshing data from storage...", true);
+//         try {
+//           const savedData = await loadFromStorage();
+//           console.log(
+//             "RowFiller: Refresh - Raw saved data from storage:",
+//             savedData
+//           );
+//           if (savedData && savedData.length > 0) {
+//             window.__ROW_FILLER_ROWS = savedData;
+//             renderRows(savedData);
+//             setStatus(
+//               `✅ Refreshed ${savedData.length} rows from storage`,
+//               true
+//             );
+//           } else {
+//             setStatus("No data found in storage", true);
+//             if (rowsContainer) {
+//               rowsContainer.innerHTML = "No rows parsed yet.";
+//             }
+//           }
+//         } catch (error) {
+//           console.error("RowFiller: Error refreshing data:", error);
+//           setStatus("Error refreshing data from storage", true);
+//         }
+//       });
+//       console.log("RowFiller: Refresh data button event listener added");
+//     }
+
+//     // Wait a bit to ensure DOM is fully ready
+//     await new Promise((resolve) => setTimeout(resolve, 100));
+
+//     // Check website support
+//     console.log("RowFiller: Checking website support...");
+//     checkWebsiteSupport();
+
+//     // Load saved data
+//     console.log("RowFiller: Loading saved data from storage...");
+//     const savedData = await loadFromStorage();
+//     console.log("RowFiller: Raw saved data from storage:", savedData);
+
+//     if (savedData && savedData.length > 0) {
+//       window.__ROW_FILLER_ROWS = savedData;
+//       console.log("RowFiller: Setting window.__ROW_FILLER_ROWS to:", savedData);
+//       renderRows(savedData);
+//       setStatus(`✅ Loaded ${savedData.length} rows from storage`, true);
+//       console.log(
+//         "RowFiller: Successfully loaded and displayed",
+//         savedData.length,
+//         "rows"
+//       );
+//     } else {
+//       setStatus("No saved data found. Upload a file to get started.", true);
+//       console.log("RowFiller: No saved data found");
+//     }
+//   } catch (error) {
+//     console.error("RowFiller: Error initializing:", error);
+//     setStatus("Error loading saved data", true);
+//   }
+// });
+// // ---------- End of popup.js ----------
+
+
+
+
+window.__ROW_FILLER_ROWS = []; // expose for debugging
 
 // DOM elements will be initialized after DOM is ready
 let fileInput,
-  pasteArea,
-  parsePasteBtn,
   rowsContainer,
   statusDiv,
   clearBtn,
@@ -205,48 +885,21 @@ function updateWebsiteStatus(type, icon, text) {
 function saveToStorage(data) {
   return new Promise((resolve, reject) => {
     try {
-      console.log(
-        "RowFiller: Attempting to save",
-        data.length,
-        "rows to storage"
-      );
-
-      // Try chrome.storage.local first
       chrome.storage.local.set({ [STORAGE_KEY]: data }, () => {
         if (chrome.runtime.lastError) {
-          console.error(
-            "RowFiller: Chrome storage save error:",
-            chrome.runtime.lastError
-          );
-          // Fallback to localStorage
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-            console.log(
-              "RowFiller: ✅ Data saved to localStorage fallback",
-              data.length,
-              "rows"
-            );
             setStatus(`Data saved to localStorage (${data.length} rows)`, true);
             resolve(true);
           } catch (localError) {
-            console.error(
-              "RowFiller: localStorage fallback also failed:",
-              localError
-            );
             reject(localError);
           }
         } else {
-          console.log(
-            "RowFiller: ✅ Data saved to chrome.storage.local successfully",
-            data.length,
-            "rows"
-          );
           setStatus(`Data saved to storage (${data.length} rows)`, true);
           resolve(true);
         }
       });
     } catch (error) {
-      console.error("RowFiller: Error saving to storage:", error);
       reject(error);
     }
   });
@@ -255,47 +908,25 @@ function saveToStorage(data) {
 function loadFromStorage() {
   return new Promise((resolve) => {
     try {
-      console.log("RowFiller: Attempting to load data from storage");
       chrome.storage.local.get([STORAGE_KEY], (result) => {
         if (chrome.runtime.lastError) {
-          console.error(
-            "RowFiller: Chrome storage load error:",
-            chrome.runtime.lastError
-          );
-          // Fallback to localStorage
           try {
             const localData = localStorage.getItem(STORAGE_KEY);
             if (localData) {
               const data = JSON.parse(localData);
-              console.log(
-                "RowFiller: ✅ Data loaded from localStorage fallback",
-                data.length,
-                "rows"
-              );
               resolve(data);
             } else {
-              console.log("RowFiller: No data found in localStorage fallback");
               resolve([]);
             }
           } catch (localError) {
-            console.error(
-              "RowFiller: localStorage fallback also failed:",
-              localError
-            );
             resolve([]);
           }
         } else {
           const data = result[STORAGE_KEY] || [];
-          console.log(
-            "RowFiller: ✅ Data loaded from chrome.storage.local",
-            data.length,
-            "rows"
-          );
           resolve(data);
         }
       });
     } catch (error) {
-      console.error("RowFiller: Error loading from storage:", error);
       resolve([]);
     }
   });
@@ -306,27 +937,13 @@ function clearStorage() {
     try {
       chrome.storage.local.remove([STORAGE_KEY], () => {
         if (chrome.runtime.lastError) {
-          console.error(
-            "RowFiller: Chrome storage clear error:",
-            chrome.runtime.lastError
-          );
-          // Fallback to localStorage
           try {
             localStorage.removeItem(STORAGE_KEY);
-            console.log(
-              "RowFiller: ✅ localStorage fallback cleared successfully"
-            );
             resolve(true);
           } catch (localError) {
-            console.error(
-              "RowFiller: localStorage fallback clear also failed:",
-              localError
-            );
             resolve(false);
           }
         } else {
-          console.log("RowFiller: ✅ Chrome storage cleared successfully");
-          // Also clear localStorage fallback
           try {
             localStorage.removeItem(STORAGE_KEY);
           } catch (e) {}
@@ -334,14 +951,12 @@ function clearStorage() {
         }
       });
     } catch (error) {
-      console.error("RowFiller: Error clearing storage:", error);
       resolve(false);
     }
   });
 }
 
 // ---------- File handling ----------
-// Event listener will be added in DOMContentLoaded
 async function handleFile(e) {
   const f = e.target.files && e.target.files[0];
   if (!f) {
@@ -360,25 +975,6 @@ async function handleFile(e) {
   }
 }
 
-// ---------- Paste handling ----------
-// Event listener will be added in DOMContentLoaded if pasteArea exists
-
-function parseTextData(text) {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l !== "");
-  const rows = lines.map((line) => {
-    // priority: ||| then tab then comma
-    let cols;
-    if (line.includes("|||")) cols = line.split("|||");
-    else if (line.includes("\t")) cols = line.split("\t");
-    else cols = line.split(",");
-    return cols.map((c) => c.trim());
-  });
-  return rows;
-}
-
 // ---------- Core: detect header, build objects ----------
 function processTableRows(rows) {
   if (!rows || !rows.length) {
@@ -386,7 +982,6 @@ function processTableRows(rows) {
     return;
   }
 
-  // find header row index (first row containing one of known header keywords)
   let headerIdx = -1;
   const headerCandidates = [
     "title",
@@ -414,21 +1009,15 @@ function processTableRows(rows) {
       ("" + h).toString().trim().toLowerCase()
     );
     dataRows = rows.slice(headerIdx + 1);
-    console.log("RowFiller: detected header at row", headerIdx, header);
     setStatus("Header detected. Mapping columns...", true);
   } else {
-    // no header: try first row as sample? we'll treat all rows as data and fallback mapping later
-    console.log("RowFiller: no header row detected. Using default ordering.");
     setStatus("No header detected. Using default column order.", true);
   }
 
-  // build parsedRows as objects {title, description, link, tags}
   const parsed = dataRows
-    .filter((r) => r && r.some((cell) => ("" + cell).trim() !== "")) // skip empty lines
+    .filter((r) => r && r.some((cell) => ("" + cell).trim() !== ""))
     .map((r) => {
-      // ensure r is array
       const row = r;
-      // find indices if header exists
       let idxTitle = -1,
         idxDesc = -1,
         idxLink = -1,
@@ -458,10 +1047,8 @@ function processTableRows(rows) {
         });
       }
 
-      // fallback rules if index not found:
       const title =
-        (idxTitle >= 0 ? row[idxTitle] : row[3] || row[1] || row[0] || "") ||
-        "";
+        (idxTitle >= 0 ? row[idxTitle] : row[3] || row[1] || row[0] || "") || "";
       const description =
         (idxDesc >= 0 ? row[idxDesc] : row[4] || row[2] || "") || "";
       const link = (idxLink >= 0 ? row[idxLink] : row[2] || "") || "";
@@ -472,39 +1059,155 @@ function processTableRows(rows) {
         description: ("" + description).trim(),
         link: ("" + link).trim(),
         tags: ("" + tags).trim(),
+        imageData: null, // new field for image base64
       };
     });
 
   window.__ROW_FILLER_ROWS = parsed;
 
-  // Save to local storage and handle result
   saveToStorage(parsed)
     .then(() => {
-      console.log("RowFiller: Storage save completed successfully");
+      setStatus(`Data saved to storage (${parsed.length} rows)`, true);
     })
     .catch((error) => {
-      console.error("RowFiller: Storage save failed:", error);
+      console.error("Storage save failed:", error);
       setStatus("Error saving to storage - data may not persist", true);
     });
 
   renderRows(parsed);
   setStatus(`Parsed ${parsed.length} rows`, true);
-  console.log("RowFiller parsed rows:", parsed);
 }
 
-// ---------- render ----------
-function renderRows(rows) {
-  console.log("RowFiller: renderRows called with:", rows);
-  console.log("RowFiller: rowsContainer element:", rowsContainer);
+// ---------- Drag & Drop Image Support ----------
+function addDragDropToRow(div, rowIndex) {
+  div.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    div.style.borderColor = "#e879f9";
+  });
 
+  div.addEventListener("dragleave", (e) => {
+    e.preventDefault();
+    div.style.borderColor = "";
+  });
+
+  // div.addEventListener("drop", (e) => {
+  //   e.preventDefault();
+  //   div.style.borderColor = "";
+
+  //   const files = e.dataTransfer.files;
+  //   if (!files || files.length === 0) {
+  //     setStatus("❌ No files dropped");
+  //     return;
+  //   }
+
+  //   const file = files[0];
+  //   if (!file.type.startsWith("image/")) {
+  //     setStatus("❌ Please drop an image file");
+  //     return;
+  //   }
+
+  //   const reader = new FileReader();
+  //   reader.onload = function (event) {
+  //     const base64Image = event.target.result;
+
+  //     window.__ROW_FILLER_ROWS[rowIndex].imageData = base64Image;
+
+  //     saveToStorage(window.__ROW_FILLER_ROWS)
+  //       .then(() => {
+  //         setStatus(`✅ Image saved to row ${rowIndex + 1}`);
+  //         renderRows(window.__ROW_FILLER_ROWS);
+  //       })
+  //       .catch((err) => {
+  //         console.error("Error saving image data:", err);
+  //         setStatus("❌ Error saving image data");
+  //       });
+  //   };
+  //   reader.readAsDataURL(file);
+  // });
+
+
+  div.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  div.style.borderColor = "";
+
+  const files = e.dataTransfer.files;
+  if (files && files.length > 0) {
+    const file = files[0];
+    if (!file.type.startsWith("image/")) {
+      setStatus("❌ Please drop an image file");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (event) {
+      const base64Image = event.target.result;
+      window.__ROW_FILLER_ROWS[rowIndex].imageData = base64Image;
+      saveToStorage(window.__ROW_FILLER_ROWS).then(() => {
+        setStatus(`✅ Image saved to row ${rowIndex + 1}`);
+        renderRows(window.__ROW_FILLER_ROWS);
+      });
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
+  // No files, try to get image URL from html or uri-list
+  const htmlData = e.dataTransfer.getData("text/html");
+  const uriList = e.dataTransfer.getData("text/uri-list");
+
+  let imageUrl = null;
+
+  if (htmlData) {
+    // Extract src from <img> tag in htmlData
+    const doc = new DOMParser().parseFromString(htmlData, "text/html");
+    const img = doc.querySelector("img");
+    if (img && img.src) {
+      imageUrl = img.src;
+    }
+  } else if (uriList) {
+    imageUrl = uriList.split("\n")[0]; // first URL
+  }
+
+  if (!imageUrl) {
+    setStatus("❌ Could not extract image URL from drop");
+    return;
+  }
+
+  try {
+    // Fetch image as blob
+    const response = await fetch(imageUrl, { mode: "cors" });
+    if (!response.ok) throw new Error("Image fetch failed");
+    const blob = await response.blob();
+
+    // Convert blob to base64
+    const reader = new FileReader();
+    reader.onloadend = function () {
+      const base64Image = reader.result;
+      window.__ROW_FILLER_ROWS[rowIndex].imageData = base64Image;
+      saveToStorage(window.__ROW_FILLER_ROWS).then(() => {
+        setStatus(`✅ Image saved to row ${rowIndex + 1}`);
+        renderRows(window.__ROW_FILLER_ROWS);
+      });
+    };
+    reader.readAsDataURL(blob);
+  } catch (err) {
+    console.error("Error fetching image from URL:", err);
+    setStatus("❌ Failed to fetch image from URL");
+  }
+});
+
+
+
+}
+
+// ---------- Render rows with image preview ----------
+function renderRows(rows) {
   if (!rowsContainer) {
-    console.error("RowFiller: rowsContainer not ready!");
+    console.error("rowsContainer not ready!");
     return;
   }
 
   rowsContainer.innerHTML = "";
   if (!rows || !rows.length) {
-    console.log("RowFiller: No rows to render, showing empty message");
     rowsContainer.innerHTML = `
       <div style="text-align: center; padding: 40px 20px; color: #cbd5e0;">
         <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
@@ -515,42 +1218,35 @@ function renderRows(rows) {
     return;
   }
 
-  console.log("RowFiller: Rendering", rows.length, "rows");
   rows.forEach((r, i) => {
-    console.log("RowFiller: Rendering row", i, ":", r);
     const div = document.createElement("div");
     div.className = "row-item";
     div.dataset.i = i;
 
-    // Create highlighted content with proper styling
-    const title = escapeHtml(r.title || "Untitled");
-    const description = escapeHtml(r.description || "");
-    const link = escapeHtml(r.link || "");
-    const tags = escapeHtml(r.tags || "");
+    const imgHtml = r.imageData
+      ? `<img src="${r.imageData}" alt="Image" style="max-width: 100px; max-height: 60px; border-radius: 8px; margin-bottom: 8px; display: block;">`
+      : "";
 
     div.innerHTML = `
-      <div class="row-title">${i + 1}. ${title}</div>
-      ${description ? `<div class="row-description">${description}</div>` : ""}
-      ${link ? `<div class="row-link">🔗 ${link}</div>` : ""}
-      ${tags ? `<div class="row-tags">🏷️ ${tags}</div>` : ""}
+      ${imgHtml}
+      <div class="row-title">${i + 1}. ${escapeHtml(r.title || "Untitled")}</div>
+      ${r.description ? `<div class="row-description">${escapeHtml(r.description)}</div>` : ""}
+      ${r.link ? `<div class="row-link">🔗 ${escapeHtml(r.link)}</div>` : ""}
+      ${r.tags ? `<div class="row-tags">🏷️ ${escapeHtml(r.tags)}</div>` : ""}
     `;
 
+    addDragDropToRow(div, i);
+
     div.addEventListener("click", () => {
-      // Remove previous selection
       document.querySelectorAll(".row-item").forEach((item) => {
         item.classList.remove("selected");
       });
-
-      // Add selection to clicked item
       div.classList.add("selected");
-
-      // Apply the row
       applyRow(i);
     });
 
     rowsContainer.appendChild(div);
   });
-  console.log("RowFiller: Finished rendering rows");
 }
 
 function escapeHtml(s) {
@@ -568,9 +1264,7 @@ function applyRow(idx) {
     setStatus("❌ Invalid row selected");
     return;
   }
-  console.log("RowFiller applying row:", idx + 1, r);
 
-  // Show loading status
   setStatus("🚀 Applying data to page...", true);
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -582,18 +1276,15 @@ function applyRow(idx) {
       tabs[0].id,
       { action: "applyRow", data: r },
       (resp) => {
-        console.log("RowFiller: content script response:", resp);
         if (resp && resp.status) {
           if (resp.status.includes("not supported")) {
             setStatus(
               "❌ Website not supported - Please use a supported website",
               true
             );
-            // Update website status to show unsupported
             updateWebsiteStatus("unsupported", "❌", "Website not supported");
           } else {
             setStatus(`✅ ${resp.status}`, true);
-            // Show success animation
             setTimeout(() => {
               setStatus(
                 `🎉 Row ${idx + 1} applied: "${r.title || "Untitled"}"`,
@@ -603,7 +1294,6 @@ function applyRow(idx) {
           }
         } else {
           setStatus("✅ Data applied successfully!", true);
-          // Show success animation
           setTimeout(() => {
             setStatus(
               `🎉 Row ${idx + 1} applied: "${r.title || "Untitled"}"`,
@@ -616,115 +1306,65 @@ function applyRow(idx) {
   });
 }
 
-// ---------- Event listeners will be added in DOMContentLoaded ----------
-
-// ---------- Initialize: Load data from storage on popup open ----------
+// ---------- Initialize ----------
 document.addEventListener("DOMContentLoaded", async () => {
-  try {
-    console.log("RowFiller: DOM Content Loaded - Initializing...");
+  fileInput = document.getElementById("fileInput");
+  rowsContainer = document.getElementById("rowsContainer");
+  statusDiv = document.getElementById("status");
+  clearBtn = document.getElementById("clearAll");
+  refreshDataBtn = document.getElementById("refreshData");
+  websiteStatusDiv = document.getElementById("websiteStatus");
 
-    // Initialize DOM elements
-    fileInput = document.getElementById("fileInput");
-    pasteArea = document.getElementById("pasteArea");
-    parsePasteBtn = document.getElementById("parsePaste");
-    rowsContainer = document.getElementById("rowsContainer");
-    statusDiv = document.getElementById("status");
-    clearBtn = document.getElementById("clearAll");
-    refreshDataBtn = document.getElementById("refreshData");
-    websiteStatusDiv = document.getElementById("websiteStatus");
+  if (fileInput) {
+    fileInput.addEventListener("change", handleFile, false);
+  }
 
-    console.log("RowFiller: DOM elements initialized:");
-    console.log("- fileInput:", fileInput);
-    console.log("- rowsContainer:", rowsContainer);
-    console.log("- statusDiv:", statusDiv);
-    console.log("- clearBtn:", clearBtn);
-    console.log("- refreshDataBtn:", refreshDataBtn);
-    console.log("- websiteStatusDiv:", websiteStatusDiv);
+  if (clearBtn) {
+    clearBtn.addEventListener("click", async () => {
+      window.__ROW_FILLER_ROWS = [];
+      const cleared = await clearStorage();
+      if (cleared) {
+        setStatus("✅ All data cleared from memory and storage");
+      } else {
+        setStatus("⚠️ Data cleared from memory, but storage clear failed");
+      }
+      if (rowsContainer) {
+        rowsContainer.innerHTML = "No rows parsed yet.";
+      }
+    });
+  }
 
-    // Set up event listeners
-    if (fileInput) {
-      fileInput.addEventListener("change", handleFile, false);
-      console.log("RowFiller: File input event listener added");
-    }
-
-    if (clearBtn) {
-      clearBtn.addEventListener("click", async () => {
-        console.log("RowFiller: Clear button clicked");
-        window.__ROW_FILLER_ROWS = [];
-        const cleared = await clearStorage();
-        if (cleared) {
-          setStatus("✅ All data cleared from memory and storage");
-          console.log("RowFiller: Data cleared successfully");
+  if (refreshDataBtn) {
+    refreshDataBtn.addEventListener("click", async () => {
+      setStatus("Refreshing data from storage...", true);
+      try {
+        const savedData = await loadFromStorage();
+        if (savedData && savedData.length > 0) {
+          window.__ROW_FILLER_ROWS = savedData;
+          renderRows(savedData);
+          setStatus(`✅ Refreshed ${savedData.length} rows from storage`, true);
         } else {
-          setStatus("⚠️ Data cleared from memory, but storage clear failed");
-          console.log("RowFiller: Storage clear failed");
-        }
-        if (rowsContainer) {
-          rowsContainer.innerHTML = "No rows parsed yet.";
-        }
-        console.log("RowFiller: UI cleared");
-      });
-      console.log("RowFiller: Clear button event listener added");
-    }
-
-    if (refreshDataBtn) {
-      refreshDataBtn.addEventListener("click", async () => {
-        setStatus("Refreshing data from storage...", true);
-        try {
-          const savedData = await loadFromStorage();
-          console.log(
-            "RowFiller: Refresh - Raw saved data from storage:",
-            savedData
-          );
-          if (savedData && savedData.length > 0) {
-            window.__ROW_FILLER_ROWS = savedData;
-            renderRows(savedData);
-            setStatus(
-              `✅ Refreshed ${savedData.length} rows from storage`,
-              true
-            );
-          } else {
-            setStatus("No data found in storage", true);
-            if (rowsContainer) {
-              rowsContainer.innerHTML = "No rows parsed yet.";
-            }
+          setStatus("No data found in storage", true);
+          if (rowsContainer) {
+            rowsContainer.innerHTML = "No rows parsed yet.";
           }
-        } catch (error) {
-          console.error("RowFiller: Error refreshing data:", error);
-          setStatus("Error refreshing data from storage", true);
         }
-      });
-      console.log("RowFiller: Refresh data button event listener added");
-    }
+      } catch (error) {
+        setStatus("Error refreshing data from storage", true);
+      }
+    });
+  }
 
-    // Wait a bit to ensure DOM is fully ready
-    await new Promise((resolve) => setTimeout(resolve, 100));
+  await new Promise((resolve) => setTimeout(resolve, 100));
 
-    // Check website support
-    console.log("RowFiller: Checking website support...");
-    checkWebsiteSupport();
+  checkWebsiteSupport();
 
-    // Load saved data
-    console.log("RowFiller: Loading saved data from storage...");
-    const savedData = await loadFromStorage();
-    console.log("RowFiller: Raw saved data from storage:", savedData);
-
-    if (savedData && savedData.length > 0) {
-      window.__ROW_FILLER_ROWS = savedData;
-      console.log("RowFiller: Setting window.__ROW_FILLER_ROWS to:", savedData);
-      renderRows(savedData);
-      setStatus(`✅ Loaded ${savedData.length} rows from storage`, true);
-      console.log(
-        "RowFiller: Successfully loaded and displayed",
-        savedData.length,
-        "rows"
-      );
-    } else {
-      setStatus("No saved data found. Upload a file to get started.", true);
-      console.log("RowFiller: No saved data found");
-    }
-  } catch (error) {
-    console.error("RowFiller: Error initializing:", error);
-    setStatus("Error loading saved data", true);
+  const savedData = await loadFromStorage();
+  if (savedData && savedData.length > 0) {
+    window.__ROW_FILLER_ROWS = savedData;
+    renderRows(savedData);
+    setStatus(`✅ Loaded ${savedData.length} rows from storage`, true);
+  } else {
+    setStatus("No saved data found. Upload a file to get started.", true);
   }
 });
